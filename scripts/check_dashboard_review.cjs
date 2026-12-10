@@ -12,7 +12,9 @@ async function verify() {
   const browser = await chromium.launch({ executablePath: process.env.BH_CHROMIUM_EXECUTABLE });
   const outside = [];
   try {
-    const context = await browser.newContext();
+    const context = await browser.newContext(
+      screenshotDir ? { viewport: { width: 1280, height: 1100 } } : {},
+    );
     await context.route('**/*', route => {
       if (new URL(route.request().url()).origin !== url) {
         outside.push(route.request().url());
@@ -80,7 +82,7 @@ async function verify() {
       assert.equal(await page.getByRole('button', { name: 'Rejeter' }).count(), 0);
       if (nextbh2) {
         await page.getByText(`fixture-trace-${caseId}`, { exact: true }).waitFor();
-        if (screenshotDir) await page.screenshot({ path: join(screenshotDir, `${caseId}.png`) });
+        if (screenshotDir) await page.screenshot({ path: join(screenshotDir, `${caseId}.png`), fullPage: true });
       }
       console.log(`${status} stored and restored after reload; repeat request returned 409`);
     }
@@ -93,7 +95,7 @@ async function verify() {
         await page.getByText(outcome, { exact: true }).waitFor();
         await page.getByText('wait', { exact: true }).waitFor();
         assert.equal(await page.getByRole('list', { name: 'Sources RAG' }).count(), 0);
-        if (screenshotDir) await page.screenshot({ path: join(screenshotDir, `${caseId}.png`) });
+        if (screenshotDir) await page.screenshot({ path: join(screenshotDir, `${caseId}.png`), fullPage: true });
       }
     }
     if (staging) {

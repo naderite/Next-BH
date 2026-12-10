@@ -9,3 +9,4 @@ gymnasium>=0.29
 fastapi>=0.110
 httpx>=0.27
 pandas>=2.0
+pymongo>=4.6

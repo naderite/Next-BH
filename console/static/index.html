@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Console Next-BH</title>
+  <link rel="stylesheet" href="/static/console.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark">NB</span>
+      <div>
+        <div class="brand-name">Next-BH</div>
+        <div class="brand-sub">Console</div>
+      </div>
+    </div>
+    <nav>
+      <a href="#overview" data-page="overview">Vue d’ensemble</a>
+      <a href="#review" data-page="review">Revue des brouillons <span class="badge" id="nav-pending"></span></a>
+      <a href="#policy" data-page="policy">Décision RL</a>
+      <a href="#agent" data-page="agent">Agent et génération</a>
+      <a href="#opportunities" data-page="opportunities">Opportunités</a>
+      <a href="#pipelines" data-page="pipelines">Pipelines MLOps</a>
+      <a href="#events" data-page="events">Événements</a>
+    </nav>
+    <div class="reviewer">
+      <label for="reviewer">Relecteur</label>
+      <input id="reviewer" placeholder="Votre nom" autocomplete="off">
+    </div>
+  </aside>
+
+  <main>
+    <!-- Vue d'ensemble -->
+    <section id="page-overview" class="page">
+      <header class="page-head">
+        <h1>Vue d’ensemble</h1>
+        <p>État de la plateforme, modèles en production et brouillons à relire.</p>
+      </header>
+      <div class="stats" id="draft-stats"></div>
+      <h2>Services</h2>
+      <div class="grid" id="services"></div>
+      <h2>En production</h2>
+      <div class="grid two" id="production"></div>
+      <h2>Outils techniques</h2>
+      <div class="links" id="tools"></div>
+    </section>
+
+    <!-- Revue -->
+    <section id="page-review" class="page">
+      <header class="page-head">
+        <h1>Revue des brouillons</h1>
+        <p>Aucun message n’est envoyé sans votre décision. Lisez le brouillon et ses sources, puis approuvez ou rejetez.</p>
+      </header>
+      <div class="filters">
+        <div class="segmented" id="filter-status">
+          <button data-value="pending" class="on">En attente</button>
+          <button data-value="validated">Approuvés</button>
+          <button data-value="rejected">Rejetés</button>
+          <button data-value="all">Tous</button>
+        </div>
+        <div class="segmented" id="filter-source">
+          <button data-value="all" class="on">Toutes sources</button>
+          <button data-value="agent">Agent</button>
+          <button data-value="vague3">Vague 3</button>
+        </div>
+      </div>
+      <div class="review">
+        <ul class="draft-list" id="draft-list"></ul>
+        <article class="draft-detail" id="draft-detail">
+          <p class="empty">Sélectionnez un brouillon.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Décision RL -->
+    <section id="page-policy" class="page">
+      <header class="page-head">
+        <h1>Décision RL</h1>
+        <p>Décrivez un client : le service de décision choisit la prochaine meilleure action, dans les limites du masque métier.</p>
+      </header>
+      <div class="presets" id="presets"></div>
+      <div class="policy">
+        <form id="policy-form" class="card">
+          <div class="fields">
+            <label>Score d’appétence (0–100)<input type="number" name="good_buyer_score" min="0" max="100" value="80"></label>
+            <label>Score de recommandation (0–100)<input type="number" name="recommended_score" min="0" max="100" value="60"></label>
+            <label>Jours avant échéance du contrat<input type="number" name="days_to_expiry" value="20"></label>
+            <label>Contacts sur 30 jours<input type="number" name="contacts_30d" min="0" value="0"></label>
+            <label>Nombre de produits détenus<input type="number" name="nb_products" min="0" value="2"></label>
+            <label>Âge<input type="number" name="age" min="0" value="45"></label>
+          </div>
+          <div class="checks">
+            <label><input type="checkbox" name="has_active_contract" checked> Contrat actif</label>
+            <label><input type="checkbox" name="unpaid_invoice"> Facture impayée</label>
+            <label><input type="checkbox" name="is_company"> Entreprise</label>
+          </div>
+          <button type="submit" class="primary">Demander la décision</button>
+        </form>
+        <div class="card" id="policy-result"><p class="empty">Le résultat s’affichera ici.</p></div>
+      </div>
+    </section>
+
+    <!-- Agent -->
+    <section id="page-agent" class="page">
+      <header class="page-head">
+        <h1>Agent et génération</h1>
+        <p>Lancez l’agent ou la génération des cas de la vague 3. Les brouillons produits arrivent dans « Revue ».</p>
+      </header>
+      <div class="grid two">
+        <div class="card job" data-job="agent">
+          <h3>Agent commercial</h3>
+          <p>Traite une conversation où le client a répondu, sinon contacte un nouveau prospect : intention, décision RL, sources, rédaction par Gemma, contrôle de conformité.</p>
+          <p class="muted">Compter plusieurs minutes : chargement des modèles.</p>
+          <button class="primary" data-start="agent">Générer un brouillon</button>
+          <div class="job-state"></div>
+          <pre class="log"></pre>
+        </div>
+        <div class="card job" data-job="wave3">
+          <h3>Vague 3 · 24 cas</h3>
+          <p>Recommandations fondées sur le catalogue approuvé, rédigées par Gemma : 8 propositions, 8 besoins à préciser, 8 preuves insuffisantes.</p>
+          <p class="muted">Remplace la série de cas précédente.</p>
+          <button class="primary" data-start="wave3">Générer les 24 cas</button>
+          <div class="job-state"></div>
+          <pre class="log"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Opportunités -->
+    <section id="page-opportunities" class="page">
+      <header class="page-head">
+        <h1>Opportunités</h1>
+        <p>Données renvoyées par l’API de recommandation (scores CatBoost, données synthétiques).</p>
+      </header>
+      <div class="segmented" id="routes"></div>
+      <div class="card" id="opportunity"><p class="empty">Choisissez une route.</p></div>
+    </section>
+
+    <!-- Pipelines -->
+    <section id="page-pipelines" class="page">
+      <header class="page-head">
+        <h1>Pipelines MLOps</h1>
+        <p>Versions en production, résultats de validation et historique des promotions.</p>
+      </header>
+      <div class="grid two" id="pipelines"></div>
+    </section>
+
+    <!-- Événements -->
+    <section id="page-events" class="page">
+      <header class="page-head">
+        <h1>Événements</h1>
+        <p>Décisions de l’agent et verdicts des relecteurs, inscrits dans la file d’attente puis envoyés à Kafka.</p>
+      </header>
+      <div class="toolbar">
+        <button class="primary" id="relay">Publier les verdicts</button>
+        <span id="relay-result" class="muted"></span>
+      </div>
+      <div class="card table-wrap"><table id="events"></table></div>
+    </section>
+  </main>
+
+  <div id="toast" role="status"></div>
+  <script src="/static/console.js"></script>
+</body>
+</html>

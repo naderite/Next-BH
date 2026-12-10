@@ -34,13 +34,29 @@ conditions générales par branche dans `data/rag_docs/`. Ces fichiers sont igno
 ## Lancer la plateforme
 
 ```powershell
-py scripts\nextbh.py up            # Docker + API recommandation + policy-service + Ollama
+py scripts\nextbh.py up --events   # Docker, API, policy-service, Ollama, Kafka et la console
 py scripts\nextbh.py rag           # indexe data/rag_docs, évalue, promeut rag/latest.json
 py scripts\nextbh.py rl            # entraîne LinUCB + MaskablePPO, compare, promeut rl/latest.json
 py scripts\nextbh.py agent --once  # un cycle de l'agent (sans --once : boucle continue)
 py scripts\nextbh.py status        # URLs
 py scripts\nextbh.py down          # arrête tout (--keep-infra garde Docker)
 ```
+
+### L'application : Console Next-BH
+
+Ouvrir **http://127.0.0.1:8500**. Toute la plateforme est réunie dans cette interface :
+
+| Page | Contenu |
+|---|---|
+| Vue d'ensemble | état des services, index RAG et politique RL en production, brouillons à relire |
+| Revue des brouillons | brouillons de l'agent et cas de la vague 3 : message, sources, décision RL, conformité ; Approuver / Rejeter (nom du relecteur en bas à gauche) |
+| Décision RL | décrire un client et obtenir l'action choisie, sa justification et les actions autorisées |
+| Agent et génération | lancer l'agent ou la génération des 24 cas de la vague 3 avec Gemma, journal en direct |
+| Opportunités | données de l'API de recommandation |
+| Pipelines MLOps | versions servies, métriques, benchmark, seuils de validation, historique des promotions |
+| Événements | décisions et verdicts ; bouton « Publier les verdicts » vers Kafka |
+
+Les outils techniques restent accessibles directement :
 
 | Interface | URL |
 |---|---|

@@ -4,7 +4,7 @@ Next-BH local launcher (Windows, Linux, macOS). Standard library only.
     python scripts/nextbh.py doctor          check prerequisites and running services
     python scripts/nextbh.py setup           create .venv (Python 3.12) and generate synthetic data
     python scripts/nextbh.py models          pre-download the LLM and embedding models (resumable)
-    python scripts/nextbh.py up              start Docker infra, recommendation API, policy-service, Ollama
+    python scripts/nextbh.py up              start Docker infra, API, policy-service, Ollama and the console
     python scripts/nextbh.py down            stop what `up` started
     python scripts/nextbh.py status          show services and URLs
     python scripts/nextbh.py rag             run the Data & RAG pipeline and promote if approved
@@ -58,9 +58,12 @@ SERVICES = {
             ROOT / "api_datasets", "http://127.0.0.1:8083/"),
     "policy": (lambda py: [py, "-m", "uvicorn", "policy_service.app:app", "--host", "127.0.0.1",
                            "--port", "8010"], ROOT, "http://127.0.0.1:8010/health"),
+    "console": (lambda py: [py, "-m", "uvicorn", "console.app:app", "--host", "127.0.0.1",
+                            "--port", "8500"], ROOT, "http://127.0.0.1:8500/api/health"),
 }
 
 URLS = {
+    "Console Next-BH (application)": "http://127.0.0.1:8500",
     "API recommandation (Swagger)": "http://127.0.0.1:8083/docs",
     "Policy-service (Swagger)": "http://127.0.0.1:8010/docs",
     "mongo-express": "http://127.0.0.1:8081",
@@ -387,6 +390,12 @@ def cmd_dashboard(args) -> None:
         digest = next((m["digest"] for m in tags if m["name"] == model), None)
         if not digest:
             sys.exit(f"{model} is not available in Ollama: python scripts/nextbh.py models")
+        # the pilot allows 120 s per model call; a cold load of the model can take longer
+        print(f"Loading {model} in Ollama (first load can take a few minutes)...", flush=True)
+        warm = json.dumps({"model": model, "prompt": "OK", "stream": False, "keep_alive": "30m"})
+        urllib.request.urlopen(urllib.request.Request(
+            f"{env['OLLAMA_BASE_URL']}/api/generate", data=warm.encode(),
+            headers={"Content-Type": "application/json"}), timeout=1200).read()
         command += ["--staging", args.reviewer, "--catalog", str(CATALOG).replace("\\", "/"),
                     "--catalog-sha256", CATALOG_SHA256, "--ollama-url", env["OLLAMA_BASE_URL"],
                     "--ollama-digest", digest]
@@ -438,7 +447,7 @@ def cmd_models(args) -> None:
 def cmd_test(args) -> None:
     py = python()
     run([py, "-m", "pytest", "-p", "no:cacheprovider"])
-    lint = ["mlops", "policy_service", "scripts/smoke_policy_service.py", "scripts/nextbh.py",
+    lint = ["mlops", "policy_service", "console", "scripts/smoke_policy_service.py", "scripts/nextbh.py",
             "scripts/generate_synthetic_datasets.py", "agent/orchestrator.py",
             "agent/compliance.py", "agent/feature_flags.py", "agent/utils/policy_client.py",
             "agent/utils/event_publisher.py", "agent/utils/llm_output.py", "agent/tests"]

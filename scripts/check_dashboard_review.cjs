@@ -1,11 +1,14 @@
 const assert = require('node:assert/strict');
-const { readFileSync } = require('node:fs');
+const { mkdirSync, readFileSync } = require('node:fs');
+const { join } = require('node:path');
 const { chromium } = require('playwright');
 
 async function verify() {
   const { url, email, password } = JSON.parse(readFileSync(process.argv[2], 'utf8').trim().split('\n')[0]);
   const staging = process.argv[3] === '--staging-ci';
   const nextbh2 = process.argv[3] === '--nextbh2-fixtures';
+  const screenshotDir = nextbh2 && process.env.BH_REVIEW_SCREENSHOT_DIR;
+  if (screenshotDir) mkdirSync(screenshotDir, { recursive: true });
   const browser = await chromium.launch({ executablePath: process.env.BH_CHROMIUM_EXECUTABLE });
   const outside = [];
   try {
@@ -77,6 +80,7 @@ async function verify() {
       assert.equal(await page.getByRole('button', { name: 'Rejeter' }).count(), 0);
       if (nextbh2) {
         await page.getByText(`fixture-trace-${caseId}`, { exact: true }).waitFor();
+        if (screenshotDir) await page.screenshot({ path: join(screenshotDir, `${caseId}.png`) });
       }
       console.log(`${status} stored and restored after reload; repeat request returned 409`);
     }
@@ -89,6 +93,7 @@ async function verify() {
         await page.getByText(outcome, { exact: true }).waitFor();
         await page.getByText('wait', { exact: true }).waitFor();
         assert.equal(await page.getByRole('list', { name: 'Sources RAG' }).count(), 0);
+        if (screenshotDir) await page.screenshot({ path: join(screenshotDir, `${caseId}.png`) });
       }
     }
     if (staging) {

@@ -1,0 +1,44 @@
+name: Synthetic 2.0 verdict relay
+
+on:
+  pull_request:
+    branches: ["feature/**"]
+    paths:
+      - 'agent/orchestrator.py'
+      - 'agent/utils/draft_review.py'
+      - 'mlops/common/events.py'
+      - 'mlops/feedback/**'
+      - 'scripts/check_feedback_relay.py'
+      - 'docker-compose.yaml'
+      - '.github/workflows/feedback-relay.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  feedback-relay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mongo:
+        image: mongo:7.0@sha256:884c055bff8b7144ca44830d01826facd3083b33c4dea44b94a1476c62de3c32
+        ports:
+          - 27017/tcp
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping: 1}).ok'"
+          --health-interval 2s --health-timeout 5s --health-retries 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install feedback and orchestrator dependencies
+        run: python -m pip install "pydantic>=2.5" "pymongo>=4.6" "kafka-python>=2.0.2" "langgraph>=1,<2"
+      - name: Start the isolated Kafka broker
+        run: docker compose --profile events up -d --no-deps --wait kafka
+      - name: Trace synthetic approval and rejection after a relay restart
+        run: python -B -m scripts.check_feedback_relay --mongo-port "$MONGO_PORT" --kafka-port 9092
+        env:
+          MONGO_PORT: ${{ job.services.mongo.ports[27017] }}

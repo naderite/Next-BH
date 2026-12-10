@@ -1,14 +1,20 @@
 const assert = require('node:assert/strict');
-const { readFileSync } = require('node:fs');
+const { mkdirSync, readFileSync } = require('node:fs');
+const { join } = require('node:path');
 const { chromium } = require('playwright');
 
 async function verify() {
   const { url, email, password } = JSON.parse(readFileSync(process.argv[2], 'utf8').trim().split('\n')[0]);
   const staging = process.argv[3] === '--staging-ci';
+  const nextbh2 = process.argv[3] === '--nextbh2-fixtures';
+  const screenshotDir = nextbh2 && process.env.BH_REVIEW_SCREENSHOT_DIR;
+  if (screenshotDir) mkdirSync(screenshotDir, { recursive: true });
   const browser = await chromium.launch({ executablePath: process.env.BH_CHROMIUM_EXECUTABLE });
   const outside = [];
   try {
-    const context = await browser.newContext();
+    const context = await browser.newContext(
+      screenshotDir ? { viewport: { width: 1280, height: 1100 } } : {},
+    );
     await context.route('**/*', route => {
       if (new URL(route.request().url()).origin !== url) {
         outside.push(route.request().url());
@@ -30,9 +36,20 @@ async function verify() {
       ['B', 'Rejeter', 'rejected', 'validated'],
     ]) {
       const caseId = label === 'A' ? 'CLEAR-01' : 'CLEAR-02';
-      const subject = staging ? `Recommandation synthétique ${caseId}` : `Synthetic insurance recommendation ${label}`;
+      const subject = nextbh2 ? `Synthetic 2.0 review ${caseId}`
+        : staging ? `Recommandation synthétique ${caseId}` : `Synthetic insurance recommendation ${label}`;
       await page.getByRole('button', { name: `${subject} · pending` }).click();
-      assert.match(await page.locator('main').innerText(), /Synthetic Fleet Cover/);
+      if (nextbh2) {
+        const trace = page.getByRole('region', { name: 'Trace de décision' });
+        await trace.getByText(`fixture-trace-${caseId}`, { exact: true }).waitFor();
+        await trace.getByText(`fixture-decision-${caseId}`, { exact: true }).waitFor();
+        await trace.getByText('recommend_product', { exact: true }).waitFor();
+        assert.equal(await trace.getByText('synthetic-fixture-only', { exact: true }).count(), 2);
+        await trace.getByText('1-CG-Automobile/conditions_generales.md · synthetic-1', { exact: true }).waitFor();
+        await trace.getByText('Conforme', { exact: true }).waitFor();
+      } else {
+        assert.match(await page.locator('main').innerText(), /Synthetic Fleet Cover/);
+      }
       if (staging) {
         const sources = page.getByRole('region', { name: 'Sources produit' });
         await sources.getByText(/Catalogue fictif Wave 3 · Flottes 1.1/).waitFor();
@@ -63,7 +80,23 @@ async function verify() {
       await page.getByText(email, { exact: true }).waitFor();
       assert.equal(await page.getByRole('button', { name: 'Approuver' }).count(), 0);
       assert.equal(await page.getByRole('button', { name: 'Rejeter' }).count(), 0);
+      if (nextbh2) {
+        await page.getByText(`fixture-trace-${caseId}`, { exact: true }).waitFor();
+        if (screenshotDir) await page.screenshot({ path: join(screenshotDir, `${caseId}.png`), fullPage: true });
+      }
       console.log(`${status} stored and restored after reload; repeat request returned 409`);
+    }
+    if (nextbh2) {
+      for (const [caseId, outcome] of [
+        ['AMBIG-01', 'Besoins à préciser'],
+        ['NOFIT-08', 'Documentation produit insuffisante'],
+      ]) {
+        await page.getByRole('button', { name: `Synthetic 2.0 review ${caseId} · pending` }).click();
+        await page.getByText(outcome, { exact: true }).waitFor();
+        await page.getByText('wait', { exact: true }).waitFor();
+        assert.equal(await page.getByRole('list', { name: 'Sources RAG' }).count(), 0);
+        if (screenshotDir) await page.screenshot({ path: join(screenshotDir, `${caseId}.png`), fullPage: true });
+      }
     }
     if (staging) {
       await page.getByRole('button', { name: 'Recommandation synthétique NOFIT-08 · pending' }).click();

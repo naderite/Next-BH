@@ -28,7 +28,13 @@ def check_recommendation_draft(payload, expected_product):
         get_conversations_with_open_status=Mock(side_effect=AssertionError("Unexpected storage read")),
         update_conversation_status=Mock(side_effect=AssertionError("Unexpected status update")),
     )
-    rag = SimpleNamespace(retrieve_context=Mock(return_value="Synthetic product context"))
+    source = {"source": "synthetic-catalog", "document_version": "fixture-v1"}
+    documents = [{"document": "Synthetic product context", "metadata": source}]
+    rag = SimpleNamespace(
+        retrieve=Mock(return_value=documents),
+        build_context=Mock(return_value=documents[0]["document"]),
+        source_of=Mock(return_value=source),
+    )
     substitutes = {
         "utils.llm_utils": SimpleNamespace(LLM=lambda: model),
         "utils.mongodb_conn": storage,
@@ -47,6 +53,9 @@ def check_recommendation_draft(payload, expected_product):
             agent.generate_initial_message(agent.SalesAgent(), user_data)
 
     model.query_small_rag_llm.assert_called_once_with(expected_product)
+    rag.retrieve.assert_called_once_with(expected_product, 3)
+    rag.build_context.assert_called_once_with(documents)
+    rag.source_of.assert_called_once_with(documents[0])
     model.query_scenario_llm.assert_called_once()
     prompt = model.query_scenario_llm.call_args.kwargs
     if prompt["product_name"] != expected_product or prompt["scenario_type"] != "product_recommendation":

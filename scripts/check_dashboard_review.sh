@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ $# -ne 1 && !( $# -eq 2 && $2 == --staging-ci ) ]]; then
-  echo 'Usage: bash scripts/check_dashboard_review.sh PYTHON [--staging-ci]' >&2
+if [[ $# -ne 1 && !( $# -eq 2 && ( $2 == --staging-ci || $2 == --nextbh2-fixtures ) ) ]]; then
+  echo 'Usage: bash scripts/check_dashboard_review.sh PYTHON [--staging-ci | --nextbh2-fixtures]' >&2
   exit 2
 fi
 pilot_args=("$1")
 if [[ ${2:-} == --staging-ci ]]; then
   pilot_args+=(--staging reviewer@example.invalid --ci)
+elif [[ ${2:-} == --nextbh2-fixtures ]]; then
+  pilot_args+=(--nextbh2-fixtures)
 fi
 
 repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)

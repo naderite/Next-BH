@@ -1,0 +1,83 @@
+{
+  "version": "nextbh2-review-v1",
+  "drafts": [
+    {
+      "subject": "Synthetic 2.0 review CLEAR-01",
+      "body": "Vérifier les garanties des utilitaires.",
+      "decision": {
+        "decision_id": "fixture-decision-CLEAR-01",
+        "trace_id": "fixture-trace-CLEAR-01",
+        "action": "recommend_product",
+        "model_version": "synthetic-fixture-only",
+        "rag_index": {
+          "index_version": "synthetic-fixture-only"
+        },
+        "sources": [
+          {
+            "source": "1-CG-Automobile/conditions_generales.md",
+            "document_version": "synthetic-1"
+          }
+        ],
+        "compliance": {
+          "passed": true
+        }
+      }
+    },
+    {
+      "subject": "Synthetic 2.0 review CLEAR-02",
+      "body": "Vérifier les garanties des véhicules de service.",
+      "decision": {
+        "decision_id": "fixture-decision-CLEAR-02",
+        "trace_id": "fixture-trace-CLEAR-02",
+        "action": "recommend_product",
+        "model_version": "synthetic-fixture-only",
+        "rag_index": {
+          "index_version": "synthetic-fixture-only"
+        },
+        "sources": [
+          {
+            "source": "1-CG-Automobile/conditions_generales.md",
+            "document_version": "synthetic-1"
+          }
+        ],
+        "compliance": {
+          "passed": true
+        }
+      }
+    },
+    {
+      "subject": "Synthetic 2.0 review AMBIG-01",
+      "body": "Besoins à préciser",
+      "decision": {
+        "decision_id": "fixture-decision-AMBIG-01",
+        "trace_id": "fixture-trace-AMBIG-01",
+        "action": "wait",
+        "model_version": "synthetic-fixture-only",
+        "rag_index": {
+          "index_version": "synthetic-fixture-only"
+        },
+        "sources": [],
+        "compliance": {
+          "passed": false
+        }
+      }
+    },
+    {
+      "subject": "Synthetic 2.0 review NOFIT-08",
+      "body": "Documentation produit insuffisante",
+      "decision": {
+        "decision_id": "fixture-decision-NOFIT-08",
+        "trace_id": "fixture-trace-NOFIT-08",
+        "action": "wait",
+        "model_version": "synthetic-fixture-only",
+        "rag_index": {
+          "index_version": "synthetic-fixture-only"
+        },
+        "sources": [],
+        "compliance": {
+          "passed": false
+        }
+      }
+    }
+  ]
+}

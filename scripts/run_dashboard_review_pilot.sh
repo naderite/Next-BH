@@ -1,15 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ $# -ne 1 && ${2:-} != --staging ]]; then
-  echo 'Usage: bash scripts/run_dashboard_review_pilot.sh PYTHON [--staging REVIEWER_EMAIL GENERATOR_OPTIONS...]' >&2
+if [[ $# -ne 1 && ${2:-} != --staging && !( $# -eq 2 && ${2:-} == --nextbh2-fixtures ) ]]; then
+  echo 'Usage: bash scripts/run_dashboard_review_pilot.sh PYTHON [--nextbh2-fixtures | --staging REVIEWER_EMAIL GENERATOR_OPTIONS...]' >&2
   exit 2
 fi
 
 staging=false
+nextbh2=false
 if [[ ${2:-} == --staging ]]; then
   staging=true
   reviewer_email=${3:?Provide the pilot reviewer email}
+elif [[ ${2:-} == --nextbh2-fixtures ]]; then
+  nextbh2=true
 fi
 
 review_python=$(cd -- "$(dirname -- "$1")" && pwd)/$(basename -- "$1")
@@ -49,13 +52,17 @@ esac
 git -C "$review_source" apply "$repo_root/web/review-pilot/dashboard.patch"
 if "$staging"; then
   git -C "$review_source" apply "$repo_root/web/review-pilot/staging.patch"
+elif "$nextbh2"; then
+  git -C "$review_source" apply "$repo_root/web/review-pilot/nextbh2.patch"
 fi
 npm --prefix "$review_source/backend" ci --ignore-scripts --no-audit --no-fund
 npm --prefix "$review_source/frontend" ci --ignore-scripts --no-audit --no-fund
 "$review_source/backend/node_modules/.bin/tsc" -p "$review_source/backend/tsconfig.pilot.json" --noEmitOnError
 "${clean_env[@]}" VITE_DRAFT_REVIEW_PILOT=true npm --prefix "$review_source/frontend" run build
 
-if ! "$staging"; then
+if "$nextbh2"; then
+  cp -- "$repo_root/scripts/fixtures/nextbh2-review.json" "$review_work/draft.json"
+elif ! "$staging"; then
 "${clean_env[@]}" PYTHONPATH="$repo_root/scripts" "$review_python" -B - "$review_work/draft.json" <<'PY'
 import json
 import sys

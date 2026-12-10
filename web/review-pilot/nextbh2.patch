@@ -1,0 +1,119 @@
+diff --git a/backend/src/models/message.model.ts b/backend/src/models/message.model.ts
+index 687bc95..bbce07c 100644
+--- a/backend/src/models/message.model.ts
++++ b/backend/src/models/message.model.ts
+@@ -10,6 +10,7 @@ export interface IMessage extends Document {
+   status: 'open' | 'pending' | 'validated' | 'rejected' | 'sent' | 'blocked';
+   reviewed_by?: string;
+   reviewed_at?: Date;
++  decision?: Record<string, unknown>;
+   is_client_response: boolean;
+   is_modified: boolean; 
+   created_at: Date;
+@@ -50,6 +51,7 @@ const MessageSchema = new Schema<IMessage>({
+   },
+   reviewed_by: { type: String },
+   reviewed_at: { type: Date },
++  decision: { type: Schema.Types.Mixed },
+   is_client_response: { 
+     type: Boolean, 
+     default: false 
+@@ -74,4 +76,4 @@ MessageSchema.pre('save', function(next) {
+   next();
+ });
+ 
+-export default mongoose.model<IMessage>('Message', MessageSchema);
+\ No newline at end of file
++export default mongoose.model<IMessage>('Message', MessageSchema);
+diff --git a/backend/src/pilot-review.ts b/backend/src/pilot-review.ts
+index 3035e8b..376bf9f 100644
+--- a/backend/src/pilot-review.ts
++++ b/backend/src/pilot-review.ts
+@@ -10,7 +10,13 @@ import Message from './models/message.model';
+ import { User } from './models/user.model';
+ 
+ const reviewEmail = 'reviewer@example.invalid';
+-const draftFields = 'subject body status reviewed_by reviewed_at';
++const draftFields = 'subject body status reviewed_by reviewed_at decision';
++
++interface DraftFixture {
++  subject: string;
++  body: string;
++  decision: Record<string, unknown>;
++}
+ 
+ async function start() {
+   const [portValue, draftFile, frontend] = process.argv.slice(2);
+@@ -18,10 +24,9 @@ async function start() {
+   if (!Number.isInteger(mongoPort) || mongoPort < 1 || mongoPort > 65535 || !draftFile || !frontend) {
+     throw new Error('Usage: node dist/pilot-review.js MONGO_PORT SYNTHETIC_DRAFT_JSON FRONTEND_DIST');
+   }
+-  const draft = JSON.parse(await readFile(draftFile, 'utf8'));
+-  if (draft.product !== 'Synthetic Fleet Cover' || draft.status !== 'pending' ||
+-      typeof draft.subject !== 'string' || typeof draft.body !== 'string') {
+-    throw new Error('Expected the synthetic recommendation draft');
++  const fixture: { version: string; drafts: DraftFixture[] } = JSON.parse(await readFile(draftFile, 'utf8'));
++  if (fixture.version !== 'nextbh2-review-v1' || !Array.isArray(fixture.drafts) || fixture.drafts.length !== 4) {
++    throw new Error('Expected the four synthetic 2.0 review fixtures');
+   }
+ 
+   process.env.JWT_SECRET = randomBytes(32).toString('hex');
+@@ -32,13 +37,14 @@ async function start() {
+     serverSelectionTimeoutMS: 3000,
+   });
+   const reviewer = await User.create({ email: reviewEmail, password: await bcrypt.hash(password, 10), role: 'admin' });
+-  await Message.insertMany(['A', 'B'].map(label => ({
++  await Message.insertMany(fixture.drafts.map(draft => ({
+     conversation_id: new mongoose.Types.ObjectId(),
+     body: draft.body,
+-    subject: `${draft.subject} ${label}`,
++    subject: draft.subject,
+     sender: 'ai',
+     direction: 'sent',
+     status: 'pending',
++    decision: draft.decision,
+   })));
+ 
+   const app = express();
+diff --git a/frontend/src/pages/PilotReview.tsx b/frontend/src/pages/PilotReview.tsx
+index 5e816e1..8b451c8 100644
+--- a/frontend/src/pages/PilotReview.tsx
++++ b/frontend/src/pages/PilotReview.tsx
+@@ -13,6 +13,15 @@ interface Draft {
+   reviewed_by?: string;
+   reviewed_at?: string;
+   reviewer_email?: string;
++  decision?: {
++    trace_id: string;
++    decision_id: string;
++    action: string;
++    model_version: string;
++    rag_index: { index_version: string };
++    sources: { source: string; document_version: string; page?: number }[];
++    compliance: { passed: boolean };
++  };
+ }
+ 
+ const endpoint = "/api/validation/pilot";
+@@ -78,6 +87,21 @@ export default function PilotReview() {
+       <CardHeader><CardTitle>{draft.subject}</CardTitle></CardHeader>
+       <CardContent className="space-y-4">
+         <p className="whitespace-pre-wrap">{draft.body}</p>
++        {draft.decision && <section aria-label="Trace de décision">
++          <dl>
++            <dt>Trace</dt><dd>{draft.decision.trace_id}</dd>
++            <dt>Décision</dt><dd>{draft.decision.decision_id}</dd>
++            <dt>Action</dt><dd>{draft.decision.action}</dd>
++            <dt>Modèle</dt><dd>{draft.decision.model_version}</dd>
++            <dt>Index</dt><dd>{draft.decision.rag_index.index_version}</dd>
++            <dt>Conformité</dt><dd>{draft.decision.compliance.passed ? "Conforme" : "À vérifier"}</dd>
++          </dl>
++          {draft.decision.sources.length > 0 && <ul aria-label="Sources RAG">
++            {draft.decision.sources.map((source, index) => <li key={index}>
++              {source.source} · {source.document_version}{source.page != null && ` · p. ${source.page}`}
++            </li>)}
++          </ul>}
++        </section>}
+         <p>Statut <strong>{draft.status}</strong></p>
+         {draft.status === "pending" ? <div className="flex gap-2">
+           <Button disabled={busy} onClick={() => record("validated")}>Approuver</Button>

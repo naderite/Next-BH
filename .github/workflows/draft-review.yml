@@ -38,7 +38,7 @@ jobs:
 
   dashboard-pilot:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
         with:
@@ -56,3 +56,5 @@ jobs:
           "$RUNNER_TEMP/bh-browser/node_modules/.bin/playwright" install --with-deps chromium
       - name: Verify approval and rejection in the dashboard
         run: NODE_PATH="$RUNNER_TEMP/bh-browser/node_modules" bash scripts/check_dashboard_review.sh "$(which python)"
+      - name: Verify Next-BH 2.0 review fixtures
+        run: NODE_PATH="$RUNNER_TEMP/bh-browser/node_modules" bash scripts/check_dashboard_review.sh "$(which python)" --nextbh2-fixtures

@@ -63,6 +63,20 @@ async function publishVerdict(message) {                       // message = docu
 
 ## 3. Option B — affichage structuré dans le dashboard
 
+Le tableau de bord isolé propose un mode avec quatre brouillons fictifs et des traces
+de décision. Depuis ce dépôt, exécuter la commande suivante avec l'environnement Python
+du projet et Docker démarré.
+
+```bash
+bash scripts/run_dashboard_review_pilot.sh "$(which python)" --nextbh2-fixtures
+```
+
+Ce mode affiche le modèle, l'index, la conformité et les sources RAG lorsqu'elles
+existent. Le test navigateur couvre aussi la clarification, l'absence de preuve,
+l'approbation, le rejet, la persistance après actualisation, et l'absence de livraison
+client. Les identifiants du modèle et de l'index sont des valeurs de test. Le mode se
+lance avec une base MongoDB jetable.
+
 Le champ `argumentation` suffit pour la démonstration. Pour un affichage dédié, lire
 `message.decision` :
 
